@@ -416,10 +416,14 @@ class InvoicesModuleTest extends TestCase
 
     public function test_another_business_cannot_open_an_invoice_in_its_panel(): void
     {
-        $invoice = Invoice::withoutGlobalScope('tenant')->where('booking_id', $this->booking($this->business()->tenant)->id)->first();
-        $this->inPanel($this->business());
+        $owner = $this->business();
+        $invoice = Invoice::withoutGlobalScope('tenant')->where('booking_id', $this->booking($owner->tenant)->id)->first();
+        $open = fn () => Livewire::test(\Modules\SlotaraInvoices\Filament\Resources\InvoiceResource\Pages\EditInvoice::class, ['record' => $invoice->getRouteKey()]);
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        Livewire::test(\Modules\SlotaraInvoices\Filament\Resources\InvoiceResource\Pages\EditInvoice::class, ['record' => $invoice->getRouteKey()]);
+        $this->inPanel($owner);
+        $open()->assertOk();
+
+        $this->inPanel($this->business());
+        $open()->assertNotFound();
     }
 }
